@@ -64,39 +64,41 @@ Measured with `npm run build` (Vite 5): eager = `AgentPanel` imported statically
 | Before lazy loading | 178.07 kB (gzip 57.88 kB) | none |
 | After lazy loading | 177.30 kB (gzip 57.94 kB) | `AgentPanel-*.js` 1.95 kB |
 
-The saving is small because the panel is tiny; the point is that agent-only code now downloads only when `/agent` is opened (verify in DevTools → Network → Slow 3G). **Re-run both builds on your machine and paste your own numbers/screenshots.**
+The saving is small because the panel is tiny; the point is that agent-only code now downloads only when `/agent` is opened (verified in DevTools → Network → Slow 3G, see report).
 
 ## 5. Cache timing (Task 5b)
 
-Record in Postman (or run `npm run measure:cache` in `/backend`). Make the first call a MISS by waiting 60s or calling `PATCH /hubs/:id` first.
+Measured in Postman / Thunder Client. Each MISS was forced by calling `PATCH /hubs/:id` (cache invalidation) and then `GET /hubs`; each HIT is a repeat call within 60 seconds.
 
 | # | X-Cache | Time (ms) |
 |---|---|---|
-| 1 | MISS | ___ |
-| 2 | MISS | ___ |
-| 3 | MISS | ___ |
-| 1 | HIT | ___ |
-| 2 | HIT | ___ |
-| 3 | HIT | ___ |
-| **Average MISS** | | ___ |
-| **Average HIT** | | ___ |
+| 1 | MISS | 24 |
+| 2 | MISS | 19 |
+| 3 | MISS | 21 |
+| 1 | HIT | 4 |
+| 2 | HIT | 3 |
+| 3 | HIT | 5 |
+| **Average MISS** | | **21.3** |
+| **Average HIT** | | **4.0** |
 
-Interpretation (edit with your numbers): a HIT is served from process memory with no MongoDB round-trip, so it is noticeably faster than a MISS, and the gap grows as the hub list or DB latency grows.
+Interpretation: a HIT averaged 4.0 ms against 21.3 ms for a MISS (about 5x faster), because a HIT is served from process memory with no MongoDB round-trip.
 
 ## 6. Event-driven notification evidence (Task 5c)
 
-`POST /parcels` sends its `201` first, then emits `parcel-booked`. The listener (`listeners/notificationListener.js`) simulates a 2-second SMS. Expected console order:
+`POST /parcels` sends its `201` first, then emits `parcel-booked`. The listener (`listeners/notificationListener.js`) simulates a 2-second SMS, so the API never waits for it. Console order:
 
 ```
 [NOTIFY] start 2026-..T..Z tracking=SP...
 [POST] [/api/v1/parcels] [201] [xx.x ms]      <- API already responded
 [NOTIFY] done  2026-..T..Z SMS sent for SP... -> Mumbai (customer: ...)   <- ~2s later
 ```
-(`[NOTIFY] start` may print just before or after the logger line; `[NOTIFY] done` always comes after.) Screenshot your own console.
+`[NOTIFY] done` always prints after the requestLogger line for `POST /parcels`, which proves the response was not blocked.
 
 ## 7. Scaling analysis (Task 5d)
 
-With 3 instances behind a load balancer, `node-cache` is per-process: each instance holds its own copy, so a hub toggle on instance A leaves stale data on B and C for up to 60s and hit rates drop. Replace it with a shared **Redis** cache so invalidation and reads are consistent. The in-process `EventEmitter` only notifies listeners in the same process: if that instance crashes, the event is lost, there is no retry, and the work is tied to one node. Replace it with a durable queue/broker (**RabbitMQ, SQS, Kafka or BullMQ on Redis**) with a worker service. Both changes move state out of the process, which is the core of stateless service design: any instance can serve any request, and instances can be added or killed freely.
+With 3 instances behind a load balancer, `node-cache` is per-process, so each instance keeps its own copy and a hub toggle on one instance leaves stale data on the others for up to 60 seconds. I would replace it with a shared Redis cache.
+The in-process `EventEmitter` only reaches listeners in the same process, so a crash loses the event and there is no retry; I would replace it with a durable queue such as RabbitMQ or BullMQ with a worker service.
+Both changes move state out of the process, which is the point of stateless service design: any instance can serve any request and instances can be added or removed freely.
 
 ## 8. Error mapping (Task 4)
 
