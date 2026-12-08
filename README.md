@@ -1,8 +1,10 @@
-# SwiftParcel – Courier Booking & Tracking System
+# SwiftParcel – Courier Booking & Tracking System - Set A
 
 ITUE301 Open-Book Practical Examination · Set A · React (Vite) + Express.js + MongoDB (Mongoose)
 
-**Roll No:** 24DCS120 · **Batch:** B · **Set:** A
+**Roll No:** 24DCS120
+**Batch:** B 
+**Set:** A
 **Repository:** `itue301-exam-24DCS120-B`
 
 ## 1. Run steps
