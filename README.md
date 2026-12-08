@@ -2,7 +2,8 @@
 
 ITUE301 Open-Book Practical Examination · Set A · React (Vite) + Express.js + MongoDB (Mongoose)
 
-> Replace `24it000` / `A` in the repo name with your own roll number and batch: `itue301-exam-[roll-number]-[batch]`.
+**Roll No:** 24DCS120 · **Batch:** B · **Set:** A
+**Repository:** `itue301-exam-24DCS120-B`
 
 ## 1. Run steps
 
@@ -101,7 +102,7 @@ With 3 instances behind a load balancer, `node-cache` is per-process: each insta
 
 `ValidationError → 400 { errors: [...] }`, duplicate key (11000) `→ 409`, `CastError → 400`, bad JSON `→ 400`, everything else `→ 500` with no stack trace. Example: registering the same email twice returns `409 {"success":false,"message":"Duplicate value: email already exists"}`.
 
-## 9. Report screenshots checklist (`[RollNo]_SetA_Report.pdf`)
+## 9. Report screenshots checklist (`24DCS120_SetA_Report.pdf`)
 
 1. MyParcelsPage with cards, status badges and filter
 2. Postman `POST /parcels` → 201
